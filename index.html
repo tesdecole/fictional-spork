@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Feasibility 3D</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "geotiff": "https://cdn.jsdelivr.net/npm/geotiff@2.1.3/+esm",
+  "proj4": "https://cdn.jsdelivr.net/npm/proj4@2.11.0/+esm"
+} }
+</script>
+<style>
+:root { --bg:#f4f5f2; --panel:#fff; --ink:#1d2421; --muted:#5d6763; --line:#d9ddd8; --accent:#1f6f4a; --warn:#a3431f; }
+* { box-sizing: border-box; }
+body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+header { padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+header h1 { font-size:16px; margin:0; }
+header span { color:var(--muted); font-size:13px; }
+main { display:grid; grid-template-columns: 380px 1fr; height: calc(100vh - 45px); }
+aside { overflow:auto; padding:12px 16px 40px; border-right:1px solid var(--line); background:var(--panel); }
+.views { display:grid; grid-template-rows: 1fr 1fr; min-height:0; }
+#map, #view3d { min-height:0; position:relative; }
+#view3d canvas { width:100%; height:100%; display:block; }
+section { margin:14px 0; }
+h2 { font-size:12px; letter-spacing:.04em; color:var(--muted); margin:0 0 6px; font-weight:600; }
+.row { display:flex; gap:6px; flex-wrap:wrap; }
+button { font:inherit; padding:6px 10px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+button:disabled { opacity:.5; cursor:default; }
+label { display:grid; grid-template-columns: 1fr 110px; align-items:center; gap:8px; margin:3px 0; }
+input, select { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:5px; width:100%; }
+table { width:100%; border-collapse:collapse; }
+td { padding:3px 0; border-bottom:1px solid #eef0ed; }
+td:last-child { text-align:right; font-variant-numeric: tabular-nums; }
+#status { color:var(--muted); min-height:1.4em; }
+.flag { color:var(--warn); }
+.note { color:var(--muted); font-size:12px; }
+.legend { position:absolute; left:10px; bottom:10px; background:rgba(255,255,255,.9); padding:6px 8px; border-radius:6px; font-size:12px; z-index:2; }
+.legend i { display:inline-block; width:12px; height:12px; margin:0 4px -2px 8px; border-radius:2px; }
+.overlay { position:absolute; right:10px; top:10px; z-index:2; display:flex; gap:6px; background:rgba(255,255,255,.9); padding:6px; border-radius:6px; }
+.overlay select, .overlay input { width:auto; }
+@media (max-width: 800px) {
+  main { grid-template-columns:1fr; height:auto; }
+  .views { grid-template-rows: 60vh 60vh; order:-1; }
+  aside { border-right:0; }
+}
+@media print {
+  header, .views, .noprint { display:none; }
+  main { display:block; height:auto; } aside { overflow:visible; }
+  #shot { display:block !important; width:100%; }
+}
+</style>
+</head>
+<body>
+<header><h1>Site Feasibility 3D</h1><span>LiDAR terrain, earthwork and lot-yield screening · Edmonton region</span></header>
+<main>
+<aside>
+  <section class="noprint">
+    <h2>1 · PARCEL</h2>
+    <p class="note">Tap the map to place corners, then Finish. Or go to a lat, lon.</p>
+    <div class="row">
+      <input id="goto" placeholder="53.4300, -113.6200" style="flex:1">
+      <button id="goBtn">Go</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button id="finish" disabled>Finish</button>
+      <button id="undo" disabled>Undo</button>
+      <button id="clear">Clear</button>
+      <button id="run" class="primary" disabled>Analyze terrain</button>
+    </div>
+    <div id="status"></div>
+  </section>
+
+  <section>
+    <h2>2 · TERRAIN (LIDAR)</h2>
+    <table id="terrain"><tr><td class="note">Draw a parcel and run the analysis.</td><td></td></tr></table>
+  </section>
+
+  <section>
+    <h2>3 · LOT YIELD</h2>
+    <label>Slope limit for buildable, %<input data-k="steepPct" type="number" value="15"></label>
+    <label>Exclude wet depressions<select data-k="excludeWet"><option value="1">Yes</option><option value="0">No</option></select></label>
+    <label>Other unbuildable, ha<input data-k="otherHa" type="number" value="0" step="0.01"></label>
+    <label>Roads, % of developable<input data-k="roadPct" type="number" value="30"></label>
+    <label>Municipal reserve, %<input data-k="mrPct" type="number" value="10"></label>
+    <label>Stormwater pond, %<input data-k="pondPct" type="number" value="7"></label>
+    <label>Lot frontage, m<input data-k="frontage" type="number" value="11"></label>
+    <label>Lot depth, m<input data-k="depth" type="number" value="33"></label>
+    <p class="note">Defaults are screening assumptions, not bylaw values. Set them from the zone and the municipality's servicing standards.</p>
+    <table id="yield"></table>
+  </section>
+
+  <section>
+    <h2>4 · PRO FORMA (BUILD AND SELL)</h2>
+    <label>Land price, $<input data-k="landPrice" type="number" placeholder="required"></label>
+    <label>Servicing per lot, $<input data-k="servicingPerLot" type="number" placeholder="required"></label>
+    <label>Home size, sf<input data-k="homeSf" type="number" placeholder="required"></label>
+    <label>Build cost, $/sf<input data-k="buildPerSf" type="number" placeholder="required"></label>
+    <label>Soft costs, % of hard<input data-k="softPct" type="number" placeholder="required"></label>
+    <label>Sale price per home, $<input data-k="salePrice" type="number" placeholder="required"></label>
+    <label>Selling costs, % of sales<input data-k="sellPct" type="number" placeholder="required"></label>
+    <label>Target margin, % of sales<input data-k="targetMarginPct" type="number" placeholder="required"></label>
+    <p class="note">No cost defaults: enter your own quotes and comps.</p>
+    <table id="proforma"></table>
+  </section>
+
+  <section class="noprint"><button id="print">Print / save PDF report</button></section>
+  <img id="shot" alt="3D terrain snapshot" style="display:none">
+  <p class="note">Elevation: Natural Resources Canada, HRDEM / MRDEM (Open Government Licence – Canada). Screening only; not a survey, geotechnical or wetland assessment.</p>
+</aside>
+<div class="views">
+  <div id="map"></div>
+  <div id="view3d">
+    <div class="overlay">
+      <select id="mode">
+        <option value="elev">Elevation</option>
+        <option value="slope">Slope</option>
+        <option value="cutfill">Cut / fill to balanced pad</option>
+        <option value="canopy">Trees & structures (DSM−DTM)</option>
+        <option value="wet">Wet depressions</option>
+      </select>
+      <label style="display:flex;gap:4px;margin:0">×<input id="exag" type="number" value="3" min="1" max="20" style="width:52px"></label>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+</div>
+</main>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
