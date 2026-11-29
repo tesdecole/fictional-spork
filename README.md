@@ -8,7 +8,7 @@ Browser tool for first-pass land feasibility on raw or infill land around Edmont
 npm start
 ```
 
-Open http://localhost:8080. No build step and no API keys. The libraries (Leaflet, three.js, geotiff.js, proj4) load from public CDNs.
+Open http://localhost:8080. Search an address (OpenStreetMap Nominatim) or enter lat, lon. No build step and no API keys. The libraries (Leaflet, three.js, geotiff.js, proj4) load from public CDNs.
 
 ## Data
 

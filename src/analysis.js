@@ -149,3 +149,9 @@ export function proForma({ lots, landPrice, servicingPerLot, homeSf, buildPerSf,
     residualLandValue: revenue * (1 - targetMarginPct / 100) - (servicing + build + soft + selling),
   };
 }
+
+// Accepts what people type: "$2,000,000", "650000", "12%". Empty or unreadable → null.
+export function parseNum(text) {
+  const t = String(text).replace(/[$,%\s]/g, '');
+  return t === '' || Number.isNaN(+t) ? null : +t;
+}

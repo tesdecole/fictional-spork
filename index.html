@@ -62,10 +62,12 @@ td:last-child { text-align:right; font-variant-numeric: tabular-nums; }
 <aside>
   <section class="noprint">
     <h2>1 · PARCEL</h2>
-    <p class="note">Tap the map to place corners, then Finish. Or go to a lat, lon.</p>
+    <p class="note">Search an address, then tap the map to place the parcel corners and Finish.</p>
     <div class="row">
-      <input id="goto" placeholder="53.4300, -113.6200" style="flex:1">
-      <button id="goBtn">Go</button>
+      <form id="search" class="row" style="flex:1">
+        <input id="goto" placeholder="Address, place or lat, lon" style="flex:1" aria-label="Search address or coordinates">
+        <button>Go</button>
+      </form>
     </div>
     <div class="row" style="margin-top:6px">
       <button id="finish" disabled>Finish</button>
@@ -83,28 +85,28 @@ td:last-child { text-align:right; font-variant-numeric: tabular-nums; }
 
   <section>
     <h2>3 · LOT YIELD</h2>
-    <label>Slope limit for buildable, %<input data-k="steepPct" type="number" value="15"></label>
+    <label>Slope limit for buildable, %<input data-k="steepPct" type="text" inputmode="decimal" value="15"></label>
     <label>Exclude wet depressions<select data-k="excludeWet"><option value="1">Yes</option><option value="0">No</option></select></label>
-    <label>Other unbuildable, ha<input data-k="otherHa" type="number" value="0" step="0.01"></label>
-    <label>Roads, % of developable<input data-k="roadPct" type="number" value="30"></label>
-    <label>Municipal reserve, %<input data-k="mrPct" type="number" value="10"></label>
-    <label>Stormwater pond, %<input data-k="pondPct" type="number" value="7"></label>
-    <label>Lot frontage, m<input data-k="frontage" type="number" value="11"></label>
-    <label>Lot depth, m<input data-k="depth" type="number" value="33"></label>
+    <label>Other unbuildable, ha<input data-k="otherHa" type="text" inputmode="decimal" value="0" step="0.01"></label>
+    <label>Roads, % of developable<input data-k="roadPct" type="text" inputmode="decimal" value="30"></label>
+    <label>Municipal reserve, %<input data-k="mrPct" type="text" inputmode="decimal" value="10"></label>
+    <label>Stormwater pond, %<input data-k="pondPct" type="text" inputmode="decimal" value="7"></label>
+    <label>Lot frontage, m<input data-k="frontage" type="text" inputmode="decimal" value="11"></label>
+    <label>Lot depth, m<input data-k="depth" type="text" inputmode="decimal" value="33"></label>
     <p class="note">Defaults are screening assumptions, not bylaw values. Set them from the zone and the municipality's servicing standards.</p>
     <table id="yield"></table>
   </section>
 
   <section>
     <h2>4 · PRO FORMA (BUILD AND SELL)</h2>
-    <label>Land price, $<input data-k="landPrice" type="number" placeholder="required"></label>
-    <label>Servicing per lot, $<input data-k="servicingPerLot" type="number" placeholder="required"></label>
-    <label>Home size, sf<input data-k="homeSf" type="number" placeholder="required"></label>
-    <label>Build cost, $/sf<input data-k="buildPerSf" type="number" placeholder="required"></label>
-    <label>Soft costs, % of hard<input data-k="softPct" type="number" placeholder="required"></label>
-    <label>Sale price per home, $<input data-k="salePrice" type="number" placeholder="required"></label>
-    <label>Selling costs, % of sales<input data-k="sellPct" type="number" placeholder="required"></label>
-    <label>Target margin, % of sales<input data-k="targetMarginPct" type="number" placeholder="required"></label>
+    <label>Land price, $<input data-k="landPrice" type="text" inputmode="decimal" placeholder="required"></label>
+    <label>Servicing per lot, $<input data-k="servicingPerLot" type="text" inputmode="decimal" placeholder="required"></label>
+    <label>Home size, sf<input data-k="homeSf" type="text" inputmode="decimal" placeholder="required"></label>
+    <label>Build cost, $/sf<input data-k="buildPerSf" type="text" inputmode="decimal" placeholder="required"></label>
+    <label>Soft costs, % of hard<input data-k="softPct" type="text" inputmode="decimal" placeholder="required"></label>
+    <label>Sale price per home, $<input data-k="salePrice" type="text" inputmode="decimal" placeholder="required"></label>
+    <label>Selling costs, % of sales<input data-k="sellPct" type="text" inputmode="decimal" placeholder="required"></label>
+    <label>Target margin, % of sales<input data-k="targetMarginPct" type="text" inputmode="decimal" placeholder="required"></label>
     <p class="note">No cost defaults: enter your own quotes and comps.</p>
     <table id="proforma"></table>
   </section>

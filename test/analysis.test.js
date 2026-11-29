@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slopePct, polygonMask, shoelaceArea, bestFitPlane, earthwork, depressionDepth, summarize, lotYield, proForma } from '../src/analysis.js';
+import { slopePct, polygonMask, shoelaceArea, bestFitPlane, earthwork, depressionDepth, summarize, lotYield, proForma, parseNum } from '../src/analysis.js';
 
 const grid = (w, h, f) => Float32Array.from({ length: w * h }, (_, k) => f(k % w, Math.floor(k / w)));
 const all = (w, h) => new Uint8Array(w * h).fill(1);
@@ -57,4 +57,12 @@ test('lot yield and pro forma arithmetic', () => {
   assert.equal(p.cost, 1e6 + 1e6 + 2e7 + 2.1e6 + 2e6);
   assert.equal(p.profit, 4e7 - 2.61e7);
   assert.equal(p.residualLandValue, 4e7 * 0.9 - 2.51e7);
+});
+
+test('parseNum accepts typed money and percents', () => {
+  assert.equal(parseNum('$2,000,000'), 2e6);
+  assert.equal(parseNum(' 12 % '), 12);
+  assert.equal(parseNum('-1.5'), -1.5);
+  assert.equal(parseNum(''), null);
+  assert.equal(parseNum('abc'), null);
 });

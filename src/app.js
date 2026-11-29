@@ -1,5 +1,5 @@
 import { loadTerrain } from './terrain.js';
-import { summarize, polygonMask, shoelaceArea, lotYield, proForma, SLOPE_CLASSES } from './analysis.js';
+import { summarize, polygonMask, shoelaceArea, lotYield, proForma, parseNum, SLOPE_CLASSES } from './analysis.js';
 import { createView, SLOPE_COLORS } from './view3d.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,8 +13,10 @@ const compass = (b) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(b
 const map = L.map('map').setView([53.5461, -113.4938], 11);
 const imagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' });
 const streets = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
-imagery.addTo(map);
-L.control.layers({ Imagery: imagery, Streets: streets }).addTo(map);
+const ref = (n) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Reference/${n}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19 });
+const labels = L.layerGroup([ref('World_Transportation'), ref('World_Boundaries_and_Places')]);
+imagery.addTo(map); labels.addTo(map);
+L.control.layers({ Imagery: imagery, Streets: streets }, { 'Street names': labels }).addTo(map);
 
 let pts = [], closed = false, shape = null, terrain = null, result = null;
 const draw = () => {
@@ -28,10 +30,20 @@ map.on('click', (e) => { if (!closed) { pts.push(e.latlng); draw(); } });
 $('finish').onclick = () => { closed = true; draw(); map.fitBounds(shape.getBounds(), { padding: [30, 30] }); };
 $('undo').onclick = () => { pts.pop(); draw(); };
 $('clear').onclick = () => { pts = []; closed = false; draw(); };
-$('goBtn').onclick = () => {
-  const m = $('goto').value.match(/(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/);
-  if (!m) return status('Enter coordinates as: lat, lon');
-  map.setView([+m[1], +m[2]], 16);
+$('search').onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $('goto').value.trim(), m = q.match(/^(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)$/);
+  if (m) return map.setView([+m[1], +m[2]], 17);
+  if (!q) return;
+  status('Searching…');
+  try {
+    // OpenStreetMap Nominatim, biased to the Edmonton region. shortcut: public endpoint allows ~1 search/s, move to a paid geocoder if many users share it.
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ca&viewbox=-115.5,54.5,-111.5,52.8&q=${encodeURIComponent(q)}`);
+    const [hit] = await res.json();
+    if (!hit) return status('No match. Try adding "Edmonton" or the county.');
+    map.setView([+hit.lat, +hit.lon], 17);
+    status(hit.display_name);
+  } catch { status('Address search failed. Check the connection or enter lat, lon.'); }
 };
 const status = (s) => { $('status').textContent = s; };
 
@@ -54,7 +66,7 @@ $('exag').onchange = render3d;
 // Inputs (remembered per browser for convenience)
 const inputs = [...document.querySelectorAll('[data-k]')];
 try { const saved = JSON.parse(localStorage.getItem('feasibility-inputs') || '{}'); inputs.forEach((el) => { if (saved[el.dataset.k] != null) el.value = saved[el.dataset.k]; }); } catch {}
-const values = () => Object.fromEntries(inputs.map((el) => [el.dataset.k, el.value === '' ? null : +el.value]));
+const values = () => Object.fromEntries(inputs.map((el) => [el.dataset.k, parseNum(el.value)]));
 inputs.forEach((el) => el.addEventListener('input', () => {
   try { localStorage.setItem('feasibility-inputs', JSON.stringify(values())); } catch {}
   if (el.dataset.k === 'steepPct' && terrain) analyze(); else updateFinance();
@@ -87,7 +99,10 @@ function analyze() {
 }
 
 function updateFinance() {
-  if (!result) return;
+  if (!result) {
+    const msg = [['Draw a parcel and tap Analyze terrain first. The lot count comes from the terrain.', '']];
+    return rows($('yield'), msg), rows($('proforma'), msg);
+  }
   const v = values();
   const unbuildableHa = (v.excludeWet ? result.steepOrWetHa : result.steepHa) + (v.otherHa || 0);
   const y = lotYield({ grossHa: result.grossHa, unbuildableHa, roadPct: v.roadPct ?? 0, mrPct: v.mrPct ?? 0, pondPct: v.pondPct ?? 0, frontage: v.frontage, depth: v.depth });
@@ -130,3 +145,4 @@ $('run').onclick = async () => {
 };
 $('print').onclick = () => { if (terrain) $('shot').src = view.snapshot(); setTimeout(print, 100); };
 $('legend').innerHTML = legends.elev();
+updateFinance();
